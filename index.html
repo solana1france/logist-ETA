@@ -3,204 +3,1597 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Portail Logistique 31430</title>
-    
-    <!-- Ajout de la carte interactive (Leaflet) -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <title>GlobalLog Pro — Hub Toulouse (31430)</title>
+    <meta name="description" content="Portail logistique professionnel — Calcul ETA automatique, géocodage en temps réel, itinéraires optimisés depuis Toulouse vers le monde entier.">
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #f4f7f6; color: #333; }
-        header { background-color: #2c3e50; color: white; padding: 20px; text-align: center; }
-        .container { display: flex; flex-wrap: wrap; padding: 20px; gap: 20px; }
-        .panel { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); flex: 1; min-width: 300px; }
-        
-        h2 { margin-top: 0; color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
-        
-        /* Formulaire */
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; font-weight: bold; }
-        input, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
-        button { background-color: #3498db; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-size: 16px; width: 100%; }
-        button:hover { background-color: #2980b9; }
+        /* ═══════════════════════════════════════════
+           CSS VARIABLES & RESET
+           ═══════════════════════════════════════════ */
+        :root {
+            --bg-dark: #0b1120;
+            --bg-card: #111827;
+            --bg-card-hover: #1a2332;
+            --bg-input: #1e293b;
+            --border: #1e3a5f;
+            --border-focus: #3b82f6;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --accent-glow: rgba(59, 130, 246, 0.25);
+            --success: #10b981;
+            --success-hover: #059669;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --gradient-1: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            --gradient-2: linear-gradient(135deg, #06b6d4, #3b82f6);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.4);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
 
-        /* Carte et Tableau */
-        #map { height: 400px; border-radius: 4px; border: 1px solid #ccc; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; }
-        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
-        th { background-color: #f8f9fa; }
-        .btn-email { background-color: #27ae60; width: auto; padding: 5px 10px; font-size: 14px; text-decoration: none; display: inline-block; }
-        .btn-email:hover { background-color: #2ecc71; }
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* ═══════════════════════════════════════════
+           HEADER
+           ═══════════════════════════════════════════ */
+        header {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            padding: 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(20px);
+        }
+
+        .header-inner {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            background: var(--gradient-1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .logo-text h1 {
+            font-size: 20px;
+            font-weight: 700;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-text span {
+            font-size: 12px;
+            color: var(--text-muted);
+            display: block;
+            margin-top: -2px;
+        }
+
+        .header-stats {
+            display: flex;
+            gap: 24px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 4px 16px;
+            border-left: 1px solid var(--border);
+        }
+
+        .stat-item:first-child { border-left: none; }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* ═══════════════════════════════════════════
+           MAIN LAYOUT
+           ═══════════════════════════════════════════ */
+        main {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 24px 32px 48px;
+        }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        /* ═══════════════════════════════════════════
+           CARDS / PANELS
+           ═══════════════════════════════════════════ */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            border-color: rgba(59, 130, 246, 0.3);
+            box-shadow: var(--shadow);
+        }
+
+        .card-header {
+            padding: 20px 24px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-header i {
+            width: 36px;
+            height: 36px;
+            background: var(--accent-glow);
+            color: var(--accent);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .card-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .card-header .badge-count {
+            margin-left: auto;
+            background: var(--bg-input);
+            color: var(--text-secondary);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .card-body {
+            padding: 24px;
+        }
+
+        /* ═══════════════════════════════════════════
+           FORM
+           ═══════════════════════════════════════════ */
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+            position: relative;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .form-group label .required {
+            color: var(--danger);
+            margin-left: 2px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-wrapper > i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 14px;
+            pointer-events: none;
+            transition: var(--transition);
+            z-index: 2;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 14px 12px 42px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: inherit;
+            transition: var(--transition);
+            outline: none;
+        }
+
+        select { cursor: pointer; padding-left: 14px; }
+        select option { background: var(--bg-card); color: var(--text-primary); }
+        select optgroup { color: var(--accent); font-weight: 600; }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        input::placeholder { color: var(--text-muted); }
+
+        textarea {
+            padding: 12px 14px;
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .hidden { display: none !important; }
+
+        /* Autocomplete dropdown */
+        .autocomplete-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            max-height: 220px;
+            overflow-y: auto;
+            z-index: 100;
+            margin-top: 4px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .autocomplete-item {
+            padding: 10px 14px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--text-secondary);
+            border-bottom: 1px solid rgba(30, 58, 95, 0.3);
+            transition: var(--transition);
+        }
+
+        .autocomplete-item:last-child { border-bottom: none; }
+
+        .autocomplete-item:hover {
+            background: var(--bg-input);
+            color: var(--text-primary);
+        }
+
+        /* ═══════════════════════════════════════════
+           BUTTONS
+           ═══════════════════════════════════════════ */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: var(--transition);
+            text-decoration: none;
+        }
+
+        .btn:active { transform: scale(0.97); }
+
+        .btn-primary {
+            background: var(--gradient-1);
+            color: white;
+            width: 100%;
+            padding: 14px 24px;
+            font-size: 15px;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 4px 20px var(--accent-glow);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+            width: 100%;
+            padding: 12px 24px;
+        }
+
+        .btn-success:hover { background: var(--success-hover); }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+
+        .btn-outline:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* ═══════════════════════════════════════════
+           MAP
+           ═══════════════════════════════════════════ */
+        #map {
+            height: 420px;
+            border-radius: var(--radius-sm);
+            border: none;
+        }
+
+        .leaflet-container { background: #0b1120; }
+
+        /* Dark theme for Leaflet */
+        .leaflet-control-zoom a {
+            background: var(--bg-card) !important;
+            color: var(--text-primary) !important;
+            border-color: var(--border) !important;
+        }
+
+        .leaflet-control-zoom a:hover { background: var(--bg-input) !important; }
+
+        .leaflet-popup-content-wrapper {
+            background: var(--bg-card) !important;
+            color: var(--text-primary) !important;
+            border: 1px solid var(--border) !important;
+            border-radius: var(--radius-sm) !important;
+            box-shadow: var(--shadow-lg) !important;
+        }
+
+        .leaflet-popup-tip { background: var(--bg-card) !important; }
+        .leaflet-popup-content { margin: 10px 14px !important; font-size: 13px !important; }
+
+        /* ═══════════════════════════════════════════
+           ETA RESULT CARD
+           ═══════════════════════════════════════════ */
+        .eta-result {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(139, 92, 246, 0.1));
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: var(--radius);
+            animation: slideUp 0.4s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .eta-result.show { display: block; }
+
+        .eta-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .eta-stat {
+            text-align: center;
+            padding: 14px 10px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: var(--radius-sm);
+        }
+
+        .eta-stat .value {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent);
+            display: block;
+            word-break: break-word;
+        }
+
+        .eta-stat .label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 4px;
+        }
+
+        /* ═══════════════════════════════════════════
+           EMAIL PREVIEW
+           ═══════════════════════════════════════════ */
+        .email-preview {
+            display: none;
+            margin-top: 20px;
+            animation: slideUp 0.4s ease;
+        }
+
+        .email-preview.show { display: block; }
+
+        .email-meta {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            flex-wrap: wrap;
+        }
+
+        .email-meta strong { color: var(--text-primary); }
+
+        .email-body-preview {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 20px;
+            font-size: 13px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            color: var(--text-secondary);
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .email-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .email-actions .btn { flex: 1; }
+
+        /* ═══════════════════════════════════════════
+           TABLE
+           ═══════════════════════════════════════════ */
+        .table-actions {
+            display: flex;
+            gap: 12px;
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 200px;
+            position: relative;
+        }
+
+        .search-box input { padding-left: 38px; }
+
+        .search-box i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            padding: 0 24px 24px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        thead th {
+            padding: 14px 16px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid rgba(30, 58, 95, 0.3);
+            transition: var(--transition);
+        }
+
+        tbody tr:hover { background: var(--bg-card-hover); }
+
+        tbody td {
+            padding: 14px 16px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        tbody td strong { color: var(--text-primary); }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-badge.sent {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+        }
+
+        .status-badge i { font-size: 10px; }
+
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: var(--text-muted);
+        }
+
+        .empty-state i { font-size: 40px; margin-bottom: 16px; display: block; opacity: 0.4; }
+        .empty-state p { font-size: 14px; }
+
+        /* ═══════════════════════════════════════════
+           TOAST NOTIFICATION
+           ═══════════════════════════════════════════ */
+        .toast-container {
+            position: fixed;
+            top: 80px;
+            right: 24px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 20px;
+            min-width: 320px;
+            max-width: 440px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: toastIn 0.4s ease;
+            font-size: 13px;
+        }
+
+        .toast.success { border-left: 4px solid var(--success); }
+        .toast.success i { color: var(--success); }
+
+        .toast.error { border-left: 4px solid var(--danger); }
+        .toast.error i { color: var(--danger); }
+
+        .toast.info { border-left: 4px solid var(--accent); }
+        .toast.info i { color: var(--accent); }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(40px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes toastOut {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(40px); }
+        }
+
+        /* ═══════════════════════════════════════════
+           LOADING OVERLAY
+           ═══════════════════════════════════════════ */
+        .loading-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(11, 17, 32, 0.88);
+            border-radius: var(--radius);
+            z-index: 50;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 12px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .loading-overlay.show { display: flex; }
+
+        .loading-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .loading-dots span {
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: dotPulse 1.4s infinite ease-in-out;
+        }
+
+        .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes dotPulse {
+            0%, 80%, 100% { transform: scale(0.4); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* ═══════════════════════════════════════════
+           FOOTER
+           ═══════════════════════════════════════════ */
+        footer {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 20px 32px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-muted);
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        footer a:hover { text-decoration: underline; }
+
+        /* ═══════════════════════════════════════════
+           RESPONSIVE
+           ═══════════════════════════════════════════ */
+        @media (max-width: 900px) {
+            .grid-layout { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+            .eta-grid { grid-template-columns: 1fr; }
+            .header-stats { display: none; }
+            .header-inner { padding: 14px 16px; }
+            main { padding: 16px; }
+            .email-actions { flex-direction: column; }
+            .toast { min-width: 260px; max-width: 320px; }
+        }
     </style>
 </head>
 <body>
 
+    <!-- ═══════════════════════════════════════════
+         HEADER
+         ═══════════════════════════════════════════ -->
     <header>
-        <h1>📦 Portail d'Expédition & ETA Tracker (Départ 31430)</h1>
+        <div class="header-inner">
+            <div class="logo">
+                <div class="logo-icon"><i class="fas fa-globe-americas"></i></div>
+                <div class="logo-text">
+                    <h1>GlobalLog Pro</h1>
+                    <span>Hub logistique — Toulouse (31430), France</span>
+                </div>
+            </div>
+            <div class="header-stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="statTotal">0</div>
+                    <div class="stat-label">Expéditions</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statSent">0</div>
+                    <div class="stat-label">Envoyées</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statCountries">0</div>
+                    <div class="stat-label">Pays desservis</div>
+                </div>
+            </div>
+        </div>
     </header>
 
-    <div class="container">
-        <!-- Formulaire de saisie -->
-        <div class="panel">
-            <h2>Nouvelle Commande</h2>
-            <form id="orderForm">
-                <div class="form-group">
-                    <label>Référence Commande</label>
-                    <input type="text" id="ref" placeholder="Ex: CMD-1055" required>
+    <!-- ═══════════════════════════════════════════
+         MAIN
+         ═══════════════════════════════════════════ -->
+    <main>
+        <div class="grid-layout">
+
+            <!-- ──────── FORMULAIRE ──────── -->
+            <div class="card" style="position:relative;">
+                <div class="card-header">
+                    <i class="fas fa-shipping-fast"></i>
+                    <h2>Nouvelle Expédition</h2>
                 </div>
-                <div class="form-group">
-                    <label>Email du client</label>
-                    <input type="email" id="email" placeholder="client@email.com" required>
+                <div class="card-body">
+                    <form id="orderForm" autocomplete="off">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Référence Commande <span class="required">*</span></label>
+                                <div class="input-wrapper">
+                                    <input type="text" id="ref" placeholder="CMD-2026-XXXX" required>
+                                    <i class="fas fa-barcode"></i>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Email du Client <span class="required">*</span></label>
+                                <div class="input-wrapper">
+                                    <input type="email" id="email" placeholder="client@entreprise.com" required>
+                                    <i class="fas fa-envelope"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Langue de Communication</label>
+                                <div class="input-wrapper">
+                                    <select id="lang">
+                                        <option value="FR">Français</option>
+                                        <option value="EN">English (International)</option>
+                                        <option value="ES">Español</option>
+                                    </select>
+                                    <i class="fas fa-language"></i>
+                                </div>
+                            </div>
+                            <div class="form-group" id="div_cp">
+                                <label>Code Postal <span id="cpRequired" class="required">*</span></label>
+                                <div class="input-wrapper">
+                                    <input type="text" id="cp" placeholder="Ex: 75001" maxlength="5">
+                                    <i class="fas fa-map-pin"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label>Adresse de Destination Exacte <span class="required">*</span></label>
+                            <div class="input-wrapper">
+                                <input type="text" id="address" placeholder="Tapez l'adresse complète pour l'autocomplétion..." required>
+                                <i class="fas fa-search"></i>
+                            </div>
+                            <div class="autocomplete-list hidden" id="autocompleteList"></div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" id="calcBtn">
+                            <i class="fas fa-route"></i>
+                            Calculer l'itinéraire et générer l'ETA
+                        </button>
+                    </form>
+
+                    <!-- ETA RESULT -->
+                    <div class="eta-result" id="etaResult">
+                        <h3 style="margin-bottom:16px; font-size:14px; color:var(--accent); text-transform:uppercase; letter-spacing:0.5px;">
+                            <i class="fas fa-clock"></i> &nbsp;Résultat du Calcul
+                        </h3>
+                        <div class="eta-grid">
+                            <div class="eta-stat">
+                                <span class="value" id="etaDistance">—</span>
+                                <span class="label">Distance</span>
+                            </div>
+                            <div class="eta-stat">
+                                <span class="value" id="etaTime">—</span>
+                                <span class="label">Durée Route</span>
+                            </div>
+                            <div class="eta-stat">
+                                <span class="value" id="etaDate">—</span>
+                                <span class="label">Date Livraison</span>
+                            </div>
+                        </div>
+                        <div style="font-size:12px; color:var(--text-muted); text-align:center;" id="etaNote"></div>
+                    </div>
+
+                    <!-- EMAIL PREVIEW -->
+                    <div class="email-preview" id="emailPreview">
+                        <h3 style="margin-bottom:14px; font-size:14px; color:var(--accent); text-transform:uppercase; letter-spacing:0.5px;">
+                            <i class="fas fa-envelope-open-text"></i> &nbsp;Aperçu du Message
+                        </h3>
+                        <div class="email-meta">
+                            <div><strong>À :</strong> <span id="prevEmail"></span></div>
+                            <div><strong>Sujet :</strong> <span id="prevSubject"></span></div>
+                        </div>
+                        <div class="email-body-preview" id="prevBody"></div>
+                        <div class="email-actions">
+                            <button class="btn btn-success" id="sendEmailBtn">
+                                <i class="fas fa-paper-plane"></i> Confirmer et Enregistrer
+                            </button>
+                            <button class="btn btn-outline" id="copyEmailBtn">
+                                <i class="fas fa-copy"></i> Copier
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- LOADING OVERLAY -->
+                    <div class="loading-overlay" id="loadingOverlay">
+                        <div class="loading-dots"><span></span><span></span><span></span></div>
+                        <span id="loadingText">Calcul de l'itinéraire en cours...</span>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label>Pays</label>
-                    <select id="pays">
-                        <option value="FR">France</option>
-                        <option value="ES">Espagne</option>
-                        <option value="UK">Royaume-Uni</option>
-                    </select>
+            </div>
+
+            <!-- ──────── CARTE ──────── -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-map-marked-alt"></i>
+                    <h2>Carte Interactive</h2>
                 </div>
-                <div class="form-group">
-                    <label>Code Postal (Destination)</label>
-                    <input type="text" id="cp" placeholder="Ex: 75001" required>
+                <div class="card-body" style="padding:16px;">
+                    <div id="map"></div>
                 </div>
-                <div class="form-group">
-                    <label>Langue de l'email</label>
-                    <select id="lang">
-                        <option value="FR">Français</option>
-                        <option value="EN">Anglais</option>
-                        <option value="ES">Espagnol</option>
-                    </select>
-                </div>
-                <button type="submit">Enregistrer & Calculer ETA</button>
-            </form>
+            </div>
         </div>
 
-        <!-- Carte interactive -->
-        <div class="panel">
-            <h2>Carte des Expéditions en cours</h2>
-            <div id="map"></div>
+        <!-- ──────── REGISTRE ──────── -->
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-clipboard-list"></i>
+                <h2>Registre des Expéditions</h2>
+                <span class="badge-count" id="tableCount">0 expédition(s)</span>
+            </div>
+            <div class="table-actions">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchInput" placeholder="Rechercher par réf, email, destination...">
+                </div>
+                <button class="btn btn-outline" id="exportCsvBtn">
+                    <i class="fas fa-file-csv"></i> Export CSV
+                </button>
+            </div>
+            <div class="table-wrapper">
+                <table id="orderTable">
+                    <thead>
+                        <tr>
+                            <th>Référence</th>
+                            <th>Destinataire</th>
+                            <th>Destination</th>
+                            <th>Distance</th>
+                            <th>Date Livraison</th>
+                            <th>Langue</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+                <div class="empty-state" id="emptyState">
+                    <i class="fas fa-inbox"></i>
+                    <p>Aucune expédition enregistrée.<br>Remplissez le formulaire ci-dessus pour commencer.</p>
+                </div>
+            </div>
         </div>
-    </div>
+    </main>
 
-    <!-- Tableau des commandes -->
-    <div class="container" style="display: block;">
-        <div class="panel">
-            <h2>Registre des Commandes</h2>
-            <table id="orderTable">
-                <thead>
-                    <tr>
-                        <th>Réf</th>
-                        <th>Email</th>
-                        <th>Dest.</th>
-                        <th>ETA (Estimée)</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <!-- Les commandes s'afficheront ici -->
-                </tbody>
-            </table>
-        </div>
-    </div>
+    <!-- TOAST CONTAINER -->
+    <div class="toast-container" id="toastContainer"></div>
 
+    <!-- ═══════════════════════════════════════════
+         FOOTER
+         ═══════════════════════════════════════════ -->
+    <footer>
+        <span>GlobalLog Pro v1.0 — Toulouse (31430), France</span>
+        <span>Routing: <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> | Map: <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a> | Geocoding: <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a></span>
+    </footer>
+
+    <!-- ═══════════════════════════════════════════
+         JAVASCRIPT
+         ═══════════════════════════════════════════ -->
     <script>
-        // 1. Initialisation de la carte (Centrée sur l'Europe)
-        var map = L.map('map').setView([46.603354, 1.888334], 5);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap contributors'
-        }).addTo(map);
+    (function () {
+        'use strict';
 
-        // Marqueur du point de départ (Toulouse 31430)
-        var departIcon = L.icon({ iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png', iconSize: [25, 41], iconAnchor: [12, 41] });
-        L.marker([43.6047, 1.4442], {icon: departIcon}).addTo(map).bindPopup("<b>Entrepôt (31430)</b><br>Point de départ").openPopup();
+        /* ═══════════════════════════════════════
+           CONSTANTS
+           ═══════════════════════════════════════ */
+        const HUB = { lat: 43.6047, lng: 1.4442, label: 'Hub Toulouse (31430)' };
 
-        // 2. Base de données des traductions (Formatées pour les URLs d'emails)
-        const messages = {
-            "FR": {
-                sujet: "Votre commande {ref} est en route !",
-                corps: "Bonjour,%0D%0A%0D%0AVotre commande {ref} a été chargée aujourd'hui depuis notre entrepôt (31430).%0D%0A%0D%0AArrivée estimée (ETA) : {eta}.%0D%0A%0D%0ANotre transporteur vous contactera sous peu."
+        // Buffer days added to OSRM driving time to estimate realistic delivery
+        // (handling, customs, logistics handoff)
+        const ZONE_BUFFER = {
+            'FR': 1, 'ES': 1, 'UK': 2, 'DE': 1, 'IT': 1, 'EU_OTHER': 2,
+            'US': 3, 'CA': 3, 'LATAM': 4, 'CN': 4, 'JP': 3, 'AU': 4,
+            'AE': 3, 'AFRICA': 5
+        };
+
+        // Fallback transit days when OSRM fails (e.g. overseas, no road connection)
+        const ZONE_FALLBACK_DAYS = {
+            'FR': 2, 'ES': 4, 'UK': 5, 'DE': 4, 'IT': 4, 'EU_OTHER': 6,
+            'US': 8, 'CA': 8, 'LATAM': 12, 'CN': 14, 'JP': 12, 'AU': 15,
+            'AE': 10, 'AFRICA': 18
+        };
+
+        /* ═══════════════════════════════════════
+           EMAIL TEMPLATES (FR / EN / ES)
+           ═══════════════════════════════════════ */
+        const TEMPLATES = {
+            FR: {
+                sujet: 'Confirmation d\'expédition — Commande {ref}',
+                corps: 'Bonjour,\n\nNous vous informons que votre commande {ref} a été prise en charge ce jour depuis notre hub logistique de Toulouse (31430), France.\n\nDétails de l\'expédition :\n  • Référence : {ref}\n  • Origine : Hub logistique, 31430 Toulouse, France\n  • Destination : {address}\n  • Distance : {distance}\n  • Durée de transit estimée : {duration}\n  • Date de livraison prévue (ETA) : {eta}\n\nNotre transporteur prendra le relais pour la livraison finale. Vous recevrez une mise à jour à chaque étape clé du transport.\n\nPour toute question, n\'hésitez pas à nous contacter.\n\nCordialement,\nLe Service Expédition\nGlobalLog Pro — Toulouse (31430)'
             },
-            "EN": {
-                sujet: "Your order {ref} is on its way!",
-                corps: "Hello,%0D%0A%0D%0AYour order {ref} has been loaded today from our warehouse (31430, France).%0D%0A%0D%0AEstimated Time of Arrival (ETA): {eta}.%0D%0A%0D%0AOur carrier will contact you shortly."
+            EN: {
+                sujet: 'Shipment Confirmation — Order {ref}',
+                corps: 'Hello,\n\nWe are pleased to inform you that your order {ref} has been dispatched today from our logistics hub in Toulouse (31430), France.\n\nShipment details:\n  • Reference: {ref}\n  • Origin: Logistics Hub, 31430 Toulouse, France\n  • Destination: {address}\n  • Distance: {distance}\n  • Estimated transit time: {duration}\n  • Expected delivery date (ETA): {eta}\n\nOur carrier will handle the final delivery. You will receive updates at each key stage of the transport.\n\nShould you have any questions, please do not hesitate to contact us.\n\nBest regards,\nThe Shipping Team\nGlobalLog Pro — Toulouse (31430)'
             },
-            "ES": {
-                sujet: "¡Su pedido {ref} está en camino!",
-                corps: "Hola,%0D%0A%0D%0ASu pedido {ref} ha salido hoy de nuestro almacén (31430, Francia).%0D%0A%0D%0AFecha estimada de llegada (ETA): {eta}.%0D%0A%0D%0ANuestro transportista se pondrá en contacto con usted."
+            ES: {
+                sujet: 'Confirmación de envío — Pedido {ref}',
+                corps: 'Hola,\n\nLe informamos que su pedido {ref} ha sido despachado hoy desde nuestro centro logístico de Toulouse (31430), Francia.\n\nDetalles del envío:\n  • Referencia: {ref}\n  • Origen: Centro logístico, 31430 Toulouse, Francia\n  • Destino: {address}\n  • Distancia: {distance}\n  • Tiempo de tránsito estimado: {duration}\n  • Fecha de entrega prevista (ETA): {eta}\n\nNuestro transportista se encargará de la entrega final. Recibirá actualizaciones en cada etapa clave del transporte.\n\nPara cualquier consulta, no dude en contactarnos.\n\nAtentamente,\nEl Equipo de Envíos\nGlobalLog Pro — Toulouse (31430)'
             }
         };
 
-        // 3. Fonctions logiques
-        function calculateETA(zipCode, country) {
-            if (country !== "FR") return 5; // Export = 5 jours
-            let dept = zipCode.substring(0, 2);
-            if (['31', '32', '81', '09', '82', '65'].includes(dept)) return 1;
-            if (['59', '62', '29', '67', '68'].includes(dept)) return 3;
-            return 2;
+        /* ═══════════════════════════════════════
+           STATE
+           ═══════════════════════════════════════ */
+        let shipments = [];
+        let currentETAData = null;
+        let routeLayer = null;
+        let destMarker = null;
+        let debounceTimer = null;
+
+        /* ═══════════════════════════════════════
+           MAP INITIALIZATION
+           ═══════════════════════════════════════ */
+        const map = L.map('map', {
+            center: [HUB.lat, HUB.lng],
+            zoom: 2,
+            zoomControl: true
+        });
+
+        // Dark tile layer (CARTO dark matter — no API key needed)
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://carto.com/">CARTO</a> &copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>',
+            maxZoom: 19,
+            subdomains: 'abcd'
+        }).addTo(map);
+
+        // Custom hub marker
+        const hubIcon = L.divIcon({
+            html: '<div style="width:16px;height:16px;background:#3b82f6;border-radius:50%;border:3px solid #fff;box-shadow:0 0 12px rgba(59,130,246,0.7);"></div>',
+            className: '',
+            iconSize: [16, 16],
+            iconAnchor: [8, 8]
+        });
+
+        L.marker([HUB.lat, HUB.lng], { icon: hubIcon })
+            .addTo(map)
+            .bindPopup('<strong>' + HUB.label + '</strong><br>Point de départ')
+            .openPopup();
+
+        /* ═══════════════════════════════════════
+           DOM ELEMENTS
+           ═══════════════════════════════════════ */
+        const form = document.getElementById('orderForm');
+        const refInput = document.getElementById('ref');
+        const emailInput = document.getElementById('email');
+        const langSelect = document.getElementById('lang');
+        const cpInput = document.getElementById('cp');
+        const divCp = document.getElementById('div_cp');
+        const cpRequired = document.getElementById('cpRequired');
+        const addressInput = document.getElementById('address');
+        const autocompleteList = document.getElementById('autocompleteList');
+        const calcBtn = document.getElementById('calcBtn');
+        const etaResult = document.getElementById('etaResult');
+        const emailPreview = document.getElementById('emailPreview');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingText = document.getElementById('loadingText');
+        const sendEmailBtn = document.getElementById('sendEmailBtn');
+        const copyEmailBtn = document.getElementById('copyEmailBtn');
+        const searchInput = document.getElementById('searchInput');
+        const exportCsvBtn = document.getElementById('exportCsvBtn');
+        const tableBody = document.getElementById('tableBody');
+        const emptyState = document.getElementById('emptyState');
+        const tableCount = document.getElementById('tableCount');
+
+        /* ═══════════════════════════════════════
+           TOAST NOTIFICATIONS (replaces alert())
+           ═══════════════════════════════════════ */
+        function showToast(message, type) {
+            type = type || 'info';
+            var container = document.getElementById('toastContainer');
+            var icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle' };
+            var toast = document.createElement('div');
+            toast.className = 'toast ' + type;
+            toast.innerHTML = '<i class="fas ' + (icons[type] || icons.info) + '"></i><span>' + message + '</span>';
+            container.appendChild(toast);
+            setTimeout(function () {
+                toast.style.animation = 'toastOut 0.3s ease forwards';
+                setTimeout(function () { toast.remove(); }, 300);
+            }, 4000);
         }
 
-        function addBusinessDays(daysToAdd) {
-            let date = new Date();
-            while (daysToAdd > 0) {
-                date.setDate(date.getDate() + 1);
-                if (date.getDay() !== 0 && date.getDay() !== 6) { // 0 = Dimanche, 6 = Samedi
-                    daysToAdd--;
+        /* ═══════════════════════════════════════
+           LOADING
+           ═══════════════════════════════════════ */
+        function showLoading(text) {
+            loadingText.textContent = text || 'Calcul en cours...';
+            loadingOverlay.classList.add('show');
+            calcBtn.disabled = true;
+        }
+
+        function hideLoading() {
+            loadingOverlay.classList.remove('show');
+            calcBtn.disabled = false;
+        }
+
+        /* ═══════════════════════════════════════
+           AUTOCOMPLETE (Nominatim — free, no key)
+           ═══════════════════════════════════════ */
+        addressInput.addEventListener('input', function () {
+            var query = this.value.trim();
+            clearTimeout(debounceTimer);
+
+            if (query.length < 3) {
+                autocompleteList.classList.add('hidden');
+                autocompleteList.innerHTML = '';
+                return;
+            }
+
+            debounceTimer = setTimeout(function () {
+                fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&q=' + encodeURIComponent(query) + '&limit=5&addressdetails=1&accept-language=fr,en,es')
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (!data || data.length === 0) {
+                            autocompleteList.classList.add('hidden');
+                            return;
+                        }
+
+                        var html = '';
+                        data.forEach(function (r) {
+                            var iconClass = 'fa-map-marker-alt';
+                            if (r.type && (r.type.indexOf('city') !== -1 || r.type.indexOf('town') !== -1)) iconClass = 'fa-city';
+                            else if (r.type && r.type.indexOf('country') !== -1) iconClass = 'fa-flag';
+                            else if (r.type && (r.type.indexOf('house') !== -1 || r.type.indexOf('building') !== -1)) iconClass = 'fa-house';
+                            html += '<div class="autocomplete-item" data-lat="' + r.lat + '" data-lon="' + r.lon + '" data-display="' + r.display_name.replace(/"/g, '&quot;') + '">';
+                            html += '<i class="fas ' + iconClass + '" style="margin-right:8px;color:var(--accent);"></i>';
+                            html += r.display_name;
+                            html += '</div>';
+                        });
+
+                        autocompleteList.innerHTML = html;
+                        autocompleteList.classList.remove('hidden');
+
+                        autocompleteList.querySelectorAll('.autocomplete-item').forEach(function (item) {
+                            item.addEventListener('click', function () {
+                                addressInput.value = this.dataset.display;
+                                addressInput.dataset.lat = this.dataset.lat;
+                                addressInput.dataset.lon = this.dataset.lon;
+                                autocompleteList.classList.add('hidden');
+
+                                // Auto-detect zone and toggle postal code field
+                                var zone = detectZone(this.dataset.display);
+                                if (zone === 'FR') {
+                                    divCp.classList.remove('hidden');
+                                    cpInput.required = true;
+                                } else {
+                                    divCp.classList.add('hidden');
+                                    cpInput.required = false;
+                                }
+                            });
+                        });
+                    })
+                    .catch(function (err) { console.warn('Autocomplete error:', err); });
+            }, 400);
+        });
+
+        // Close autocomplete on outside click
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.form-group')) {
+                autocompleteList.classList.add('hidden');
+            }
+        });
+
+        /* ═══════════════════════════════════════
+           GEOCODE ADDRESS (resolve lat/lon)
+           ═══════════════════════════════════════ */
+        function geocodeAddress(addressText) {
+            return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&q=' + encodeURIComponent(addressText) + '&limit=1&addressdetails=1')
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data && data.length > 0) {
+                        return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon), display: data[0].display_name };
+                    }
+                    return null;
+                })
+                .catch(function () { return null; });
+        }
+
+        /* ═══════════════════════════════════════
+           DETECT ZONE FROM ADDRESS TEXT
+           ═══════════════════════════════════════ */
+        function detectZone(address) {
+            if (!address) return 'EU_OTHER';
+            var lower = address.toLowerCase();
+            var countryMap = {
+                'france': 'FR', 'espagne': 'ES', 'spain': 'ES', 'españa': 'ES',
+                'royaume-uni': 'UK', 'united kingdom': 'UK', 'england': 'UK', 'great britain': 'UK',
+                'allemagne': 'DE', 'germany': 'DE', 'deutschland': 'DE',
+                'italie': 'IT', 'italy': 'IT', 'italia': 'IT',
+                'états-unis': 'US', 'united states': 'US', 'usa': 'US',
+                'canada': 'CA', 'chine': 'CN', 'china': 'CN',
+                'japon': 'JP', 'japan': 'JP',
+                'australie': 'AU', 'australia': 'AU',
+                'emirats': 'AE', 'emirates': 'AE', 'uae': 'AE',
+                'maroc': 'AFRICA', 'algeria': 'AFRICA', 'algérie': 'AFRICA',
+                'tunisia': 'AFRICA', 'tunisie': 'AFRICA', 'senegal': 'AFRICA', 'sénégal': 'AFRICA',
+                'nigeria': 'AFRICA', 'south africa': 'AFRICA', 'afrique du sud': 'AFRICA',
+                'cameroun': 'AFRICA', 'cameroon': 'AFRICA', 'côte d\'ivoire': 'AFRICA',
+                'mexique': 'LATAM', 'mexico': 'LATAM', 'brésil': 'LATAM', 'brazil': 'LATAM',
+                'argentine': 'LATAM', 'argentina': 'LATAM', 'colombie': 'LATAM', 'colombia': 'LATAM',
+                'pérou': 'LATAM', 'peru': 'LATAM', 'chili': 'LATAM', 'chile': 'LATAM',
+                'belgique': 'EU_OTHER', 'belgium': 'EU_OTHER', 'pays-bas': 'EU_OTHER', 'netherlands': 'EU_OTHER',
+                'suisse': 'EU_OTHER', 'switzerland': 'EU_OTHER', 'autriche': 'EU_OTHER', 'austria': 'EU_OTHER',
+                'portugal': 'EU_OTHER', 'pologne': 'EU_OTHER', 'poland': 'EU_OTHER',
+                'suède': 'EU_OTHER', 'sweden': 'EU_OTHER', 'norvège': 'EU_OTHER', 'norway': 'EU_OTHER',
+                'danemark': 'EU_OTHER', 'denmark': 'EU_OTHER', 'finlande': 'EU_OTHER', 'finland': 'EU_OTHER',
+                'irlande': 'EU_OTHER', 'ireland': 'EU_OTHER', 'grèce': 'EU_OTHER', 'greece': 'EU_OTHER',
+                'république tchèque': 'EU_OTHER', 'czech': 'EU_OTHER', 'roumanie': 'EU_OTHER', 'romania': 'EU_OTHER',
+                'hongrie': 'EU_OTHER', 'hungary': 'EU_OTHER', 'croatie': 'EU_OTHER', 'croatia': 'EU_OTHER'
+            };
+
+            for (var key in countryMap) {
+                if (countryMap.hasOwnProperty(key) && lower.indexOf(key) !== -1) {
+                    return countryMap[key];
                 }
             }
-            return date.toLocaleDateString('fr-FR');
+            return 'EU_OTHER';
         }
 
-        // Simulateur GPS pour la carte
-        function getCoordinates(country, zipCode) {
-            if (country === "ES") return [40.4168, -3.7038];
-            if (country === "UK") return [51.5074, -0.1278];
-            let dept = zipCode.substring(0, 2);
-            if (dept === '75') return [48.8566, 2.3522];
-            if (dept === '69') return [45.7640, 4.8357];
-            if (dept === '13') return [43.2965, 5.3698];
-            if (dept === '59') return [50.6292, 3.0573];
-            return [46.2276, 2.2137]; // Centre France
+        /* ═══════════════════════════════════════
+           OSRM ROUTING (free, no API key)
+           ═══════════════════════════════════════ */
+        function getOSRMRoute(destLat, destLon) {
+            var url = 'https://router.project-osrm.org/route/v1/driving/' + HUB.lng + ',' + HUB.lat + ';' + destLon + ',' + destLat + '?overview=full&geometries=geojson&steps=false';
+            return fetch(url)
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data.code === 'Ok' && data.routes && data.routes.length > 0) {
+                        var route = data.routes[0];
+                        return {
+                            distanceKm: parseFloat((route.distance / 1000).toFixed(1)),
+                            durationMin: Math.round(route.duration / 60),
+                            geometry: route.geometry
+                        };
+                    }
+                    return null;
+                })
+                .catch(function () { return null; });
         }
 
-        // 4. Gestion de la soumission du formulaire
-        document.getElementById('orderForm').addEventListener('submit', function(e) {
-            e.preventDefault(); // Empêche la page de se recharger
-            
-            // Récupérer les valeurs
-            let ref = document.getElementById('ref').value;
-            let email = document.getElementById('email').value;
-            let pays = document.getElementById('pays').value;
-            let cp = document.getElementById('cp').value;
-            let lang = document.getElementById('lang').value;
+        /* ═══════════════════════════════════════
+           CALCULATE ETA DATE (business days only)
+           ═══════════════════════════════════════ */
+        function computeETADate(totalDays) {
+            var date = new Date();
+            date.setHours(0, 0, 0, 0);
+            var remaining = Math.max(1, Math.ceil(totalDays));
+            while (remaining > 0) {
+                date.setDate(date.getDate() + 1);
+                var day = date.getDay();
+                if (day !== 0 && day !== 6) remaining--;
+            }
+            return date.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        }
 
-            // Calculer ETA
-            let transitDays = calculateETA(cp, pays);
-            let etaDate = addBusinessDays(transitDays);
+        /* ═══════════════════════════════════════
+           DRAW ROUTE ON MAP
+           ═══════════════════════════════════════ */
+        function drawRoute(geometry, destLat, destLon) {
+            // Remove previous route & marker
+            if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
+            if (destMarker) { map.removeLayer(destMarker); destMarker = null; }
 
-            // Générer le lien de l'email (mailto:)
-            let sujet = messages[lang].sujet.replace('{ref}', ref);
-            let corps = messages[lang].corps.replace('{ref}', ref).replace('{eta}', etaDate);
-            let mailtoLink = `mailto:${email}?subject=${sujet}&body=${corps}`;
+            // Destination marker
+            var destIcon = L.divIcon({
+                html: '<div style="width:12px;height:12px;background:#ef4444;border-radius:50%;border:3px solid #fff;box-shadow:0 0 10px rgba(239,68,68,0.7);"></div>',
+                className: '',
+                iconSize: [12, 12],
+                iconAnchor: [6, 6]
+            });
 
-            // Ajouter au tableau
-            let tbody = document.querySelector('#orderTable tbody');
-            let row = `<tr>
-                <td><strong>${ref}</strong></td>
-                <td>${email}</td>
-                <td>${cp} (${pays})</td>
-                <td>${etaDate}</td>
-                <td><a href="${mailtoLink}" class="btn-email">📧 Créer Email</a></td>
-            </tr>`;
-            tbody.innerHTML += row;
+            destMarker = L.marker([destLat, destLon], { icon: destIcon }).addTo(map)
+                .bindPopup('<strong>Destination</strong>');
 
-            // Ajouter sur la carte
-            let coords = getCoordinates(pays, cp);
-            L.marker(coords).addTo(map).bindPopup(`<b>${ref}</b><br>ETA: ${etaDate}`);
-            
-            // Réinitialiser le formulaire
-            document.getElementById('orderForm').reset();
+            // Decode GeoJSON coordinates to [lat, lng] for Leaflet
+            var latlngs = geometry.coordinates.map(function (c) { return [c[1], c[0]]; });
+
+            routeLayer = L.polyline(latlngs, {
+                color: '#3b82f6',
+                weight: 3,
+                opacity: 0.8,
+                dashArray: '8, 6',
+                lineCap: 'round'
+            }).addTo(map);
+
+            map.fitBounds(routeLayer.getBounds().pad(0.15));
+        }
+
+        /* ═══════════════════════════════════════
+           FORMAT HELPERS
+           ═══════════════════════════════════════ */
+        function formatDuration(minutes) {
+            if (minutes < 60) return minutes + ' min';
+            var h = Math.floor(minutes / 60);
+            var m = minutes % 60;
+            return m > 0 ? h + ' h ' + m + ' min' : h + ' h';
+        }
+
+        function formatDistance(km) {
+            if (km >= 1000) {
+                return (km / 1000).toFixed(1) + ' 000 km';
+            }
+            return km.toFixed(0) + ' km';
+        }
+
+        /* ═══════════════════════════════════════
+           GENERATE EMAIL TEXT
+           ═══════════════════════════════════════ */
+        function generateEmail(lang, data) {
+            var tpl = TEMPLATES[lang] || TEMPLATES.FR;
+            var sujet = tpl.sujet.replace('{ref}', data.ref);
+            var corps = tpl.corps
+                .replace(/\{ref\}/g, data.ref)
+                .replace('{address}', data.address)
+                .replace('{distance}', data.distance)
+                .replace('{duration}', data.duration)
+                .replace('{eta}', data.eta);
+            return { sujet: sujet, corps: corps };
+        }
+
+        /* ═══════════════════════════════════════
+           FORM SUBMIT — Main Logic
+           ═══════════════════════════════════════ */
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            var ref = refInput.value.trim();
+            var email = emailInput.value.trim();
+            var lang = langSelect.value;
+            var cp = cpInput.value.trim();
+            var address = addressInput.value.trim();
+
+            // Validation
+            if (!ref || !email || !address) {
+                showToast('Veuillez remplir tous les champs obligatoires.', 'error');
+                return;
+            }
+
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                showToast('Veuillez saisir une adresse email valide.', 'error');
+                return;
+            }
+
+            var detectedZone = detectZone(address);
+            if (detectedZone === 'FR' && cp && !/^\d{5}$/.test(cp)) {
+                showToast('Le code postal français doit contenir exactement 5 chiffres.', 'error');
+                return;
+            }
+
+            // Hide previous results
+            etaResult.classList.remove('show');
+            emailPreview.classList.remove('show');
+            showLoading('Géocodage de l\'adresse...');
+
+            // Step 1: Resolve coordinates
+            var coordPromise;
+            if (addressInput.dataset.lat && addressInput.dataset.lon) {
+                coordPromise = Promise.resolve({
+                    lat: parseFloat(addressInput.dataset.lat),
+                    lon: parseFloat(addressInput.dataset.lon),
+                    display: address
+                });
+            } else {
+                coordPromise = geocodeAddress(address);
+            }
+
+            coordPromise.then(function (geo) {
+                if (!geo) {
+                    hideLoading();
+                    showToast('Adresse introuvable. Veuillez vérifier et réessayer.', 'error');
+                    return;
+                }
+
+                var destLat = geo.lat;
+                var destLon = geo.lon;
+                var displayAddress = geo.display;
+
+                // Step 2: Route via OSRM
+                loadingText.textContent = 'Calcul de l\'itinéraire via OSRM...';
+                return getOSRMRoute(destLat, destLon).then(function (routeResult) {
+                    var distanceStr, durationStr, totalBusinessDays, etaStr, note;
+
+                    if (routeResult) {
+                        // OSRM success — compute realistic ETA
+                        var drivingHours = routeResult.durationMin / 60;
+                        var drivingDays = Math.ceil(drivingHours / 8);
+                        var buffer = ZONE_BUFFER[detectedZone] || 2;
+                        totalBusinessDays = drivingDays + buffer;
+
+                        distanceStr = formatDistance(routeResult.distanceKm);
+                        durationStr = formatDuration(routeResult.durationMin);
+                        etaStr = computeETADate(totalBusinessDays);
+                        note = 'Basé sur le temps de route réel (OSRM) + ' + buffer + ' jour(s) de manutention/expédition';
+
+                        // Draw route on map
+                        drawRoute(routeResult.geometry, destLat, destLon);
+                    } else {
+                        // OSRM failed (overseas, no road) — fallback by zone
+                        var fallbackDays = ZONE_FALLBACK_DAYS[detectedZone] || 7;
+                        totalBusinessDays = fallbackDays;
+
+                        distanceStr = 'N/A (transport aérien/maritime)';
+                        durationStr = fallbackDays + ' jours ouvrés (estimé)';
+                        etaStr = computeETADate(fallbackDays);
+                        note = 'Itinéraire routier non disponible — estimation par zone géographique';
+
+                        // Show destination marker only
+                        if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
+                        if (destMarker) { map.removeLayer(destMarker); destMarker = null; }
+                        var destIcon = L.divIcon({
+                            html: '<div style="width:12px;height:12px;background:#ef4444;border-radius:50%;border:3px solid #fff;box-shadow:0 0 10px rgba(239,68,68,0.7);"></div>',
+                            className: '', iconSize: [12, 12], iconAnchor: [6, 6]
+                        });
+                        destMarker = L.marker([destLat, destLon], { icon: destIcon }).addTo(map).bindPopup('<strong>Destination</strong>');
+                        map.setView([destLat, destLon], 5);
+                    }
+
+                    // Step 3: Display ETA
+                    document.getElementById('etaDistance').textContent = distanceStr;
+                    document.getElementById('etaTime').textContent = durationStr;
+                    document.getElementById('etaDate').textContent = etaStr;
+                    document.getElementById('etaNote').textContent = note;
+                    etaResult.classList.add('show');
+
+                    // Step 4: Generate email preview
+                    var emailData = { ref: ref, address: displayAddress, distance: distanceStr, duration: durationStr, eta: etaStr };
+                    var result = generateEmail(lang, emailData);
+
+                    document.getElementById('prevEmail').textContent = email;
+                    document.getElementById('prevSubject').textContent = result.sujet;
+                    document.getElementById('prevBody').textContent = result.corps;
+                    emailPreview.classList.add('show');
+
+                    // Store current data for confirmation
+                    currentETAData = {
+                        ref: ref, email: email, lang: lang, address: displayAddress,
+                        distance: distanceStr, duration: durationStr, eta: etaStr,
+                        sujet: result.sujet, corps: result.corps, cp: cp
+                    };
+
+                    hideLoading();
+                    showToast('Itinéraire calculé avec succès !', 'success');
+                });
+            }).catch(function (err) {
+                hideLoading();
+                console.error(err);
+                showToast('Erreur lors du calcul. Veuillez réessayer.', 'error');
+            });
         });
+
+        /* ═══════════════════════════════════════
+           CONFIRM & REGISTER SHIPMENT
+           ═══════════════════════════════════════ */
+        sendEmailBtn.addEventListener('click', function () {
+            if (!currentETAData) return;
+
+            var s = currentETAData;
+            shipments.push({
+                id: Date.now(),
+                ref: s.ref,
+                email: s.email,
+                lang: s.lang,
+                address: s.address,
+                distance: s.distance,
+                duration: s.duration,
+                eta: s.eta,
+                sujet: s.sujet,
+                corps: s.corps,
+                status: 'sent',
+                date: new Date().toLocaleString('fr-FR')
+            });
+
+            renderTable();
+            updateStats();
+            showToast('Expédition ' + s.ref + ' enregistrée — Email en file d\'attente pour ' + s.email, 'success');
+
+            // Reset
+            etaResult.classList.remove('show');
+            emailPreview.classList.remove('show');
+            form.reset();
+            delete addressInput.dataset.lat;
+            delete addressInput.dataset.lon;
+            currentETAData = null;
+
+            // Reset map view
+            if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
+            if (destMarker) { map.removeLayer(destMarker); destMarker = null; }
+            map.setView([HUB.lat, HUB.lng], 2);
+        });
+
+        /* ═══════════════════════════════════════
+           COPY EMAIL TO CLIPBOARD
+           ═══════════════════════════════════════ */
+        copyEmailBtn.addEventListener('click', function () {
+            if (!currentETAData) return;
+            var fullText = 'À: ' + currentETAData.email + '\nSujet: ' + currentETAData.sujet + '\n\n' + currentETAData.corps;
+            navigator.clipboard.writeText(fullText).then(function () {
+                showToast('Message copié dans le presse-papiers !', 'success');
+            }).catch(function () {
+                showToast('Impossible de copier — vérifiez les permissions du navigateur.', 'error');
+            });
+        });
+
+        /* ═══════════════════════════════════════
+           TABLE RENDERING
+           ═══════════════════════════════════════ */
+        function renderTable(filter) {
+            filter = filter || '';
+            var filtered = shipments.filter(function (s) {
+                if (!filter) return true;
+                var q = filter.toLowerCase();
+                return s.ref.toLowerCase().indexOf(q) !== -1 ||
+                       s.email.toLowerCase().indexOf(q) !== -1 ||
+                       s.address.toLowerCase().indexOf(q) !== -1;
+            });
+
+            tableBody.innerHTML = '';
+            emptyState.style.display = filtered.length === 0 ? 'block' : 'none';
+            tableCount.textContent = filtered.length + ' expédition(s)';
+
+            filtered.forEach(function (s) {
+                var langLabels = { FR: 'FR', EN: 'EN', ES: 'ES' };
+                var tr = document.createElement('tr');
+                tr.innerHTML =
+                    '<td><strong>' + escapeHtml(s.ref) + '</strong></td>' +
+                    '<td>' + escapeHtml(s.email) + '</td>' +
+                    '<td title="' + escapeHtml(s.address) + '">' + escapeHtml(truncate(s.address, 35)) + '</td>' +
+                    '<td>' + escapeHtml(s.distance) + '</td>' +
+                    '<td><strong>' + escapeHtml(s.eta) + '</strong></td>' +
+                    '<td>' + (langLabels[s.lang] || s.lang) + '</td>' +
+                    '<td><span class="status-badge ' + s.status + '"><i class="fas fa-check"></i> Envoyé</span></td>' +
+                    '<td><button class="btn btn-outline" style="padding:4px 10px;font-size:11px;" data-view-id="' + s.id + '"><i class="fas fa-eye"></i></button></td>';
+                tableBody.appendChild(tr);
+            });
+
+            // Attach view handlers
+            tableBody.querySelectorAll('[data-view-id]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var id = parseInt(this.dataset.viewId);
+                    var s = shipments.find(function (x) { return x.id === id; });
+                    if (!s) return;
+                    document.getElementById('prevEmail').textContent = s.email;
+                    document.getElementById('prevSubject').textContent = s.sujet;
+                    document.getElementById('prevBody').textContent = s.corps;
+                    etaResult.classList.remove('show');
+                    emailPreview.classList.add('show');
+                    emailPreview.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                });
+            });
+        }
+
+        function escapeHtml(text) {
+            var div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function truncate(str, len) {
+            return str.length > len ? str.substring(0, len) + '...' : str;
+        }
+
+        /* ═══════════════════════════════════════
+           STATS
+           ═══════════════════════════════════════ */
+        function updateStats() {
+            document.getElementById('statTotal').textContent = shipments.length;
+            document.getElementById('statSent').textContent = shipments.filter(function (s) { return s.status === 'sent'; }).length;
+            var countries = {};
+            shipments.forEach(function (s) { countries[detectZone(s.address)] = true; });
+            document.getElementById('statCountries').textContent = Object.keys(countries).length;
+        }
+
+        /* ═══════════════════════════════════════
+           SEARCH FILTER
+           ═══════════════════════════════════════ */
+        searchInput.addEventListener('input', function () {
+            renderTable(this.value.trim());
+        });
+
+        /* ═══════════════════════════════════════
+           EXPORT CSV
+           ═══════════════════════════════════════ */
+        exportCsvBtn.addEventListener('click', function () {
+            if (shipments.length === 0) {
+                showToast('Aucune expédition à exporter.', 'error');
+                return;
+            }
+
+            var headers = ['Référence', 'Email', 'Adresse', 'Distance', 'Durée', 'ETA', 'Langue', 'Statut', 'Date'];
+            var rows = shipments.map(function (s) {
+                return [s.ref, s.email, '"' + s.address.replace(/"/g, '""') + '"', s.distance, s.duration, s.eta, s.lang, s.status, s.date];
+            });
+
+            var csv = '\uFEFF' + headers.join(';') + '\n';
+            rows.forEach(function (r) { csv += r.join(';') + '\n'; });
+
+            var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'expeditions_globallog_' + new Date().toISOString().slice(0, 10) + '.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast('Export CSV : ' + shipments.length + ' expédition(s)', 'success');
+        });
+
+    })();
     </script>
 </body>
 </html>
