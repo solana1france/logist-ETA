@@ -284,6 +284,9 @@
 
         input::placeholder { color: var(--text-muted); }
 
+        /* Dark mode fix for date input */
+        input[type="date"] { color-scheme: dark; }
+
         textarea {
             padding: 12px 14px;
             min-height: 80px;
@@ -794,6 +797,13 @@
 
                         <div class="form-row">
                             <div class="form-group">
+                                <label>Date de Chargement <span class="required">*</span></label>
+                                <div class="input-wrapper">
+                                    <input type="date" id="loadingDate" required>
+                                    <i class="fas fa-calendar-alt"></i>
+                                </div>
+                            </div>
+                            <div class="form-group">
                                 <label>Langue de Communication</label>
                                 <div class="input-wrapper">
                                     <select id="lang">
@@ -862,7 +872,7 @@
                         <div class="email-body-preview" id="prevBody"></div>
                         <div class="email-actions">
                             <button class="btn btn-success" id="sendEmailBtn">
-                                <i class="fas fa-paper-plane"></i> Confirmer et Enregistrer
+                                <i class="fas fa-paper-plane"></i> Envoyer l'Email au Client
                             </button>
                             <button class="btn btn-outline" id="copyEmailBtn">
                                 <i class="fas fa-copy"></i> Copier
@@ -913,6 +923,7 @@
                             <th>Référence</th>
                             <th>Destinataire</th>
                             <th>Destination</th>
+                            <th>Chargement</th>
                             <th>Distance</th>
                             <th>Date Livraison</th>
                             <th>Langue</th>
@@ -974,15 +985,15 @@
         const TEMPLATES = {
             FR: {
                 sujet: 'Confirmation d\'expédition — Commande {ref}',
-                corps: 'Bonjour,\n\nNous vous informons que votre commande {ref} a été prise en charge ce jour depuis notre hub logistique de Toulouse (31430), France.\n\nDétails de l\'expédition :\n  • Référence : {ref}\n  • Origine : Hub logistique, 31430 Toulouse, France\n  • Destination : {address}\n  • Distance : {distance}\n  • Durée de transit estimée : {duration}\n  • Date de livraison prévue (ETA) : {eta}\n\nNotre transporteur prendra le relais pour la livraison finale. Vous recevrez une mise à jour à chaque étape clé du transport.\n\nPour toute question, n\'hésitez pas à nous contacter.\n\nCordialement,\nLe Service Expédition\nGlobalLog Pro — Toulouse (31430)'
+                corps: 'Bonjour,\n\nNous vous informons que votre commande {ref} a été chargée le {loading_date} depuis notre hub logistique de Toulouse (31430), France.\n\nDétails de l\'expédition :\n  • Référence : {ref}\n  • Date de chargement : {loading_date}\n  • Origine : Hub logistique, 31430 Toulouse, France\n  • Destination : {address}\n  • Distance : {distance}\n  • Durée de transit estimée : {duration}\n  • Date de livraison prévue (ETA) : {eta}\n\nNotre transporteur prendra le relais pour la livraison finale. Vous recevrez une mise à jour à chaque étape clé du transport.\n\nPour toute question, n\'hésitez pas à nous contacter.\n\nCordialement,\nLe Service Expédition\nGlobalLog Pro — Toulouse (31430)'
             },
             EN: {
                 sujet: 'Shipment Confirmation — Order {ref}',
-                corps: 'Hello,\n\nWe are pleased to inform you that your order {ref} has been dispatched today from our logistics hub in Toulouse (31430), France.\n\nShipment details:\n  • Reference: {ref}\n  • Origin: Logistics Hub, 31430 Toulouse, France\n  • Destination: {address}\n  • Distance: {distance}\n  • Estimated transit time: {duration}\n  • Expected delivery date (ETA): {eta}\n\nOur carrier will handle the final delivery. You will receive updates at each key stage of the transport.\n\nShould you have any questions, please do not hesitate to contact us.\n\nBest regards,\nThe Shipping Team\nGlobalLog Pro — Toulouse (31430)'
+                corps: 'Hello,\n\nWe are pleased to inform you that your order {ref} was loaded on {loading_date} from our logistics hub in Toulouse (31430), France.\n\nShipment details:\n  • Reference: {ref}\n  • Loading date: {loading_date}\n  • Origin: Logistics Hub, 31430 Toulouse, France\n  • Destination: {address}\n  • Distance: {distance}\n  • Estimated transit time: {duration}\n  • Expected delivery date (ETA): {eta}\n\nOur carrier will handle the final delivery. You will receive updates at each key stage of the transport.\n\nShould you have any questions, please do not hesitate to contact us.\n\nBest regards,\nThe Shipping Team\nGlobalLog Pro — Toulouse (31430)'
             },
             ES: {
                 sujet: 'Confirmación de envío — Pedido {ref}',
-                corps: 'Hola,\n\nLe informamos que su pedido {ref} ha sido despachado hoy desde nuestro centro logístico de Toulouse (31430), Francia.\n\nDetalles del envío:\n  • Referencia: {ref}\n  • Origen: Centro logístico, 31430 Toulouse, Francia\n  • Destino: {address}\n  • Distancia: {distance}\n  • Tiempo de tránsito estimado: {duration}\n  • Fecha de entrega prevista (ETA): {eta}\n\nNuestro transportista se encargará de la entrega final. Recibirá actualizaciones en cada etapa clave del transporte.\n\nPara cualquier consulta, no dude en contactarnos.\n\nAtentamente,\nEl Equipo de Envíos\nGlobalLog Pro — Toulouse (31430)'
+                corps: 'Hola,\n\nLe informamos que su pedido {ref} fue cargado el {loading_date} desde nuestro centro logístico de Toulouse (31430), Francia.\n\nDetalles del envío:\n  • Referencia: {ref}\n  • Fecha de carga: {loading_date}\n  • Origen: Centro logístico, 31430 Toulouse, Francia\n  • Destino: {address}\n  • Distancia: {distance}\n  • Tiempo de tránsito estimado: {duration}\n  • Fecha de entrega prevista (ETA): {eta}\n\nNuestro transportista se encargará de la entrega final. Recibirá actualizaciones en cada etapa clave del transporte.\n\nPara cualquier consulta, no dude en contactarnos.\n\nAtentamente,\nEl Equipo de Envíos\nGlobalLog Pro — Toulouse (31430)'
             }
         };
 
@@ -994,6 +1005,15 @@
         let routeLayer = null;
         let destMarker = null;
         let debounceTimer = null;
+
+        // Auto-fill loading date with today
+        (function () {
+            var today = new Date();
+            var yyyy = today.getFullYear();
+            var mm = String(today.getMonth() + 1).padStart(2, '0');
+            var dd = String(today.getDate()).padStart(2, '0');
+            document.getElementById('loadingDate').value = yyyy + '-' + mm + '-' + dd;
+        })();
 
         /* ═══════════════════════════════════════
            MAP INITIALIZATION
@@ -1227,8 +1247,8 @@
         /* ═══════════════════════════════════════
            CALCULATE ETA DATE (business days only)
            ═══════════════════════════════════════ */
-        function computeETADate(totalDays) {
-            var date = new Date();
+        function computeETADate(totalDays, loadingDate) {
+            var date = loadingDate ? new Date(loadingDate + 'T00:00:00') : new Date();
             date.setHours(0, 0, 0, 0);
             var remaining = Math.max(1, Math.ceil(totalDays));
             while (remaining > 0) {
@@ -1282,6 +1302,12 @@
             return m > 0 ? h + ' h ' + m + ' min' : h + ' h';
         }
 
+        function formatDateFR(dateStr) {
+            if (!dateStr) return new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            var d = new Date(dateStr + 'T00:00:00');
+            return d.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        }
+
         function formatDistance(km) {
             if (km >= 1000) {
                 return (km / 1000).toFixed(1) + ' 000 km';
@@ -1297,6 +1323,7 @@
             var sujet = tpl.sujet.replace('{ref}', data.ref);
             var corps = tpl.corps
                 .replace(/\{ref\}/g, data.ref)
+                .replace('{loading_date}', data.loadingDate)
                 .replace('{address}', data.address)
                 .replace('{distance}', data.distance)
                 .replace('{duration}', data.duration)
@@ -1315,9 +1342,10 @@
             var lang = langSelect.value;
             var cp = cpInput.value.trim();
             var address = addressInput.value.trim();
+            var loadingDate = document.getElementById('loadingDate').value;
 
             // Validation
-            if (!ref || !email || !address) {
+            if (!ref || !email || !address || !loadingDate) {
                 showToast('Veuillez remplir tous les champs obligatoires.', 'error');
                 return;
             }
@@ -1375,8 +1403,8 @@
 
                         distanceStr = formatDistance(routeResult.distanceKm);
                         durationStr = formatDuration(routeResult.durationMin);
-                        etaStr = computeETADate(totalBusinessDays);
-                        note = 'Basé sur le temps de route réel (OSRM) + ' + buffer + ' jour(s) de manutention/expédition';
+                        etaStr = computeETADate(totalBusinessDays, loadingDate);
+                        note = 'Basé sur la date de chargement du ' + formatDateFR(loadingDate) + ' + temps de route OSRM + ' + buffer + ' jour(s) de manutention';
 
                         // Draw route on map
                         drawRoute(routeResult.geometry, destLat, destLon);
@@ -1387,8 +1415,8 @@
 
                         distanceStr = 'N/A (transport aérien/maritime)';
                         durationStr = fallbackDays + ' jours ouvrés (estimé)';
-                        etaStr = computeETADate(fallbackDays);
-                        note = 'Itinéraire routier non disponible — estimation par zone géographique';
+                        etaStr = computeETADate(fallbackDays, loadingDate);
+                        note = 'Basé sur la date de chargement du ' + formatDateFR(loadingDate) + ' — estimation par zone (transport aérien/maritime)';
 
                         // Show destination marker only
                         if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
@@ -1409,7 +1437,7 @@
                     etaResult.classList.add('show');
 
                     // Step 4: Generate email preview
-                    var emailData = { ref: ref, address: displayAddress, distance: distanceStr, duration: durationStr, eta: etaStr };
+                    var emailData = { ref: ref, address: displayAddress, distance: distanceStr, duration: durationStr, eta: etaStr, loadingDate: formatDateFR(loadingDate) };
                     var result = generateEmail(lang, emailData);
 
                     document.getElementById('prevEmail').textContent = email;
@@ -1421,6 +1449,7 @@
                     currentETAData = {
                         ref: ref, email: email, lang: lang, address: displayAddress,
                         distance: distanceStr, duration: durationStr, eta: etaStr,
+                        loadingDate: loadingDate,
                         sujet: result.sujet, corps: result.corps, cp: cp
                     };
 
@@ -1441,12 +1470,21 @@
             if (!currentETAData) return;
 
             var s = currentETAData;
+
+            // Open the user's email client with pre-filled email (mailto:)
+            var subject = encodeURIComponent(s.sujet);
+            var body = encodeURIComponent(s.corps);
+            var mailtoLink = 'mailto:' + s.email + '?subject=' + subject + '&body=' + body;
+            window.location.href = mailtoLink;
+
+            // Register the shipment
             shipments.push({
                 id: Date.now(),
                 ref: s.ref,
                 email: s.email,
                 lang: s.lang,
                 address: s.address,
+                loadingDate: s.loadingDate,
                 distance: s.distance,
                 duration: s.duration,
                 eta: s.eta,
@@ -1458,7 +1496,7 @@
 
             renderTable();
             updateStats();
-            showToast('Expédition ' + s.ref + ' enregistrée — Email en file d\'attente pour ' + s.email, 'success');
+            showToast('Email ouvert dans votre client messagerie pour ' + s.email, 'success');
 
             // Reset
             etaResult.classList.remove('show');
@@ -1510,7 +1548,8 @@
                 tr.innerHTML =
                     '<td><strong>' + escapeHtml(s.ref) + '</strong></td>' +
                     '<td>' + escapeHtml(s.email) + '</td>' +
-                    '<td title="' + escapeHtml(s.address) + '">' + escapeHtml(truncate(s.address, 35)) + '</td>' +
+                    '<td title="' + escapeHtml(s.address) + '">' + escapeHtml(truncate(s.address, 30)) + '</td>' +
+                    '<td>' + escapeHtml(s.loadingDate || '—') + '</td>' +
                     '<td>' + escapeHtml(s.distance) + '</td>' +
                     '<td><strong>' + escapeHtml(s.eta) + '</strong></td>' +
                     '<td>' + (langLabels[s.lang] || s.lang) + '</td>' +
@@ -1572,9 +1611,9 @@
                 return;
             }
 
-            var headers = ['Référence', 'Email', 'Adresse', 'Distance', 'Durée', 'ETA', 'Langue', 'Statut', 'Date'];
+            var headers = ['Référence', 'Email', 'Adresse', 'Chargement', 'Distance', 'Durée', 'ETA', 'Langue', 'Statut', 'Date'];
             var rows = shipments.map(function (s) {
-                return [s.ref, s.email, '"' + s.address.replace(/"/g, '""') + '"', s.distance, s.duration, s.eta, s.lang, s.status, s.date];
+                return [s.ref, s.email, '"' + s.address.replace(/"/g, '""') + '"', s.loadingDate || '', s.distance, s.duration, s.eta, s.lang, s.status, s.date];
             });
 
             var csv = '\uFEFF' + headers.join(';') + '\n';
