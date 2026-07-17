@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portail Logistique 31430</title>
+    
+    <!-- Ajout de la carte interactive (Leaflet) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #f4f7f6; color: #333; }
+        header { background-color: #2c3e50; color: white; padding: 20px; text-align: center; }
+        .container { display: flex; flex-wrap: wrap; padding: 20px; gap: 20px; }
+        .panel { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); flex: 1; min-width: 300px; }
+        
+        h2 { margin-top: 0; color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+        
+        /* Formulaire */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { background-color: #3498db; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-size: 16px; width: 100%; }
+        button:hover { background-color: #2980b9; }
+
+        /* Carte et Tableau */
+        #map { height: 400px; border-radius: 4px; border: 1px solid #ccc; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f8f9fa; }
+        .btn-email { background-color: #27ae60; width: auto; padding: 5px 10px; font-size: 14px; text-decoration: none; display: inline-block; }
+        .btn-email:hover { background-color: #2ecc71; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>📦 Portail d'Expédition & ETA Tracker (Départ 31430)</h1>
+    </header>
+
+    <div class="container">
+        <!-- Formulaire de saisie -->
+        <div class="panel">
+            <h2>Nouvelle Commande</h2>
+            <form id="orderForm">
+                <div class="form-group">
+                    <label>Référence Commande</label>
+                    <input type="text" id="ref" placeholder="Ex: CMD-1055" required>
+                </div>
+                <div class="form-group">
+                    <label>Email du client</label>
+                    <input type="email" id="email" placeholder="client@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Pays</label>
+                    <select id="pays">
+                        <option value="FR">France</option>
+                        <option value="ES">Espagne</option>
+                        <option value="UK">Royaume-Uni</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Code Postal (Destination)</label>
+                    <input type="text" id="cp" placeholder="Ex: 75001" required>
+                </div>
+                <div class="form-group">
+                    <label>Langue de l'email</label>
+                    <select id="lang">
+                        <option value="FR">Français</option>
+                        <option value="EN">Anglais</option>
+                        <option value="ES">Espagnol</option>
+                    </select>
+                </div>
+                <button type="submit">Enregistrer & Calculer ETA</button>
+            </form>
+        </div>
+
+        <!-- Carte interactive -->
+        <div class="panel">
+            <h2>Carte des Expéditions en cours</h2>
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <!-- Tableau des commandes -->
+    <div class="container" style="display: block;">
+        <div class="panel">
+            <h2>Registre des Commandes</h2>
+            <table id="orderTable">
+                <thead>
+                    <tr>
+                        <th>Réf</th>
+                        <th>Email</th>
+                        <th>Dest.</th>
+                        <th>ETA (Estimée)</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Les commandes s'afficheront ici -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // 1. Initialisation de la carte (Centrée sur l'Europe)
+        var map = L.map('map').setView([46.603354, 1.888334], 5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Marqueur du point de départ (Toulouse 31430)
+        var departIcon = L.icon({ iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png', iconSize: [25, 41], iconAnchor: [12, 41] });
+        L.marker([43.6047, 1.4442], {icon: departIcon}).addTo(map).bindPopup("<b>Entrepôt (31430)</b><br>Point de départ").openPopup();
+
+        // 2. Base de données des traductions (Formatées pour les URLs d'emails)
+        const messages = {
+            "FR": {
+                sujet: "Votre commande {ref} est en route !",
+                corps: "Bonjour,%0D%0A%0D%0AVotre commande {ref} a été chargée aujourd'hui depuis notre entrepôt (31430).%0D%0A%0D%0AArrivée estimée (ETA) : {eta}.%0D%0A%0D%0ANotre transporteur vous contactera sous peu."
+            },
+            "EN": {
+                sujet: "Your order {ref} is on its way!",
+                corps: "Hello,%0D%0A%0D%0AYour order {ref} has been loaded today from our warehouse (31430, France).%0D%0A%0D%0AEstimated Time of Arrival (ETA): {eta}.%0D%0A%0D%0AOur carrier will contact you shortly."
+            },
+            "ES": {
+                sujet: "¡Su pedido {ref} está en camino!",
+                corps: "Hola,%0D%0A%0D%0ASu pedido {ref} ha salido hoy de nuestro almacén (31430, Francia).%0D%0A%0D%0AFecha estimada de llegada (ETA): {eta}.%0D%0A%0D%0ANuestro transportista se pondrá en contacto con usted."
+            }
+        };
+
+        // 3. Fonctions logiques
+        function calculateETA(zipCode, country) {
+            if (country !== "FR") return 5; // Export = 5 jours
+            let dept = zipCode.substring(0, 2);
+            if (['31', '32', '81', '09', '82', '65'].includes(dept)) return 1;
+            if (['59', '62', '29', '67', '68'].includes(dept)) return 3;
+            return 2;
+        }
+
+        function addBusinessDays(daysToAdd) {
+            let date = new Date();
+            while (daysToAdd > 0) {
+                date.setDate(date.getDate() + 1);
+                if (date.getDay() !== 0 && date.getDay() !== 6) { // 0 = Dimanche, 6 = Samedi
+                    daysToAdd--;
+                }
+            }
+            return date.toLocaleDateString('fr-FR');
+        }
+
+        // Simulateur GPS pour la carte
+        function getCoordinates(country, zipCode) {
+            if (country === "ES") return [40.4168, -3.7038];
+            if (country === "UK") return [51.5074, -0.1278];
+            let dept = zipCode.substring(0, 2);
+            if (dept === '75') return [48.8566, 2.3522];
+            if (dept === '69') return [45.7640, 4.8357];
+            if (dept === '13') return [43.2965, 5.3698];
+            if (dept === '59') return [50.6292, 3.0573];
+            return [46.2276, 2.2137]; // Centre France
+        }
+
+        // 4. Gestion de la soumission du formulaire
+        document.getElementById('orderForm').addEventListener('submit', function(e) {
+            e.preventDefault(); // Empêche la page de se recharger
+            
+            // Récupérer les valeurs
+            let ref = document.getElementById('ref').value;
+            let email = document.getElementById('email').value;
+            let pays = document.getElementById('pays').value;
+            let cp = document.getElementById('cp').value;
+            let lang = document.getElementById('lang').value;
+
+            // Calculer ETA
+            let transitDays = calculateETA(cp, pays);
+            let etaDate = addBusinessDays(transitDays);
+
+            // Générer le lien de l'email (mailto:)
+            let sujet = messages[lang].sujet.replace('{ref}', ref);
+            let corps = messages[lang].corps.replace('{ref}', ref).replace('{eta}', etaDate);
+            let mailtoLink = `mailto:${email}?subject=${sujet}&body=${corps}`;
+
+            // Ajouter au tableau
+            let tbody = document.querySelector('#orderTable tbody');
+            let row = `<tr>
+                <td><strong>${ref}</strong></td>
+                <td>${email}</td>
+                <td>${cp} (${pays})</td>
+                <td>${etaDate}</td>
+                <td><a href="${mailtoLink}" class="btn-email">📧 Créer Email</a></td>
+            </tr>`;
+            tbody.innerHTML += row;
+
+            // Ajouter sur la carte
+            let coords = getCoordinates(pays, cp);
+            L.marker(coords).addTo(map).bindPopup(`<b>${ref}</b><br>ETA: ${etaDate}`);
+            
+            // Réinitialiser le formulaire
+            document.getElementById('orderForm').reset();
+        });
+    </script>
+</body>
+</html>
