@@ -744,7 +744,7 @@
                 <div class="logo-icon"><i class="fas fa-globe-americas"></i></div>
                 <div class="logo-text">
                     <h1>GlobalLog Pro</h1>
-                    <span>Hub logistique — Toulouse (31430), France</span>
+                    <span>Hub logistique — Pouy-de-Touges (31430), France</span>
                 </div>
             </div>
             <div class="header-stats">
@@ -948,7 +948,7 @@
          FOOTER
          ═══════════════════════════════════════════ -->
     <footer>
-        <span>GlobalLog Pro v1.0 — Toulouse (31430), France</span>
+        <span>GlobalLog Pro v1.0 — Pouy-de-Touges (31430), France</span>
         <span>Routing: <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> | Map: <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a> | Geocoding: <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a></span>
     </footer>
 
@@ -962,21 +962,32 @@
         /* ═══════════════════════════════════════
            CONSTANTS
            ═══════════════════════════════════════ */
-        const HUB = { lat: 43.6047, lng: 1.4442, label: 'Hub Toulouse (31430)' };
+        const HUB = { lat: 43.3833, lng: 1.7333, label: 'Hub Pouy-de-Touges (31430)' };
 
-        // Buffer days added to OSRM driving time to estimate realistic delivery
-        // (handling, customs, logistics handoff)
-        const ZONE_BUFFER = {
-            'FR': 1, 'ES': 1, 'UK': 2, 'DE': 1, 'IT': 1, 'EU_OTHER': 2,
-            'US': 3, 'CA': 3, 'LATAM': 4, 'CN': 4, 'JP': 3, 'AU': 4,
-            'AE': 3, 'AFRICA': 5
+        // Buffer en HEURES de manutention/expédition par zone
+        // (préparation, douane, transfert transporteur)
+        const ZONE_BUFFER_HOURS = {
+            'FR': 2,        // manutention locale
+            'ES': 4,        // passage frontière
+            'UK': 8,        // douane UK
+            'DE': 4,        // passage frontière
+            'IT': 4,
+            'EU_OTHER': 6,
+            'US': 24,       // douane + manutention longue distance
+            'CA': 24,
+            'LATAM': 32,
+            'CN': 24,
+            'JP': 16,
+            'AU': 24,
+            'AE': 24,
+            'AFRICA': 32
         };
 
-        // Fallback transit days when OSRM fails (e.g. overseas, no road connection)
+        // Jours ouvrés à ajouter APRÈS la date de chargement (si OSRM échoue)
         const ZONE_FALLBACK_DAYS = {
-            'FR': 2, 'ES': 4, 'UK': 5, 'DE': 4, 'IT': 4, 'EU_OTHER': 6,
-            'US': 8, 'CA': 8, 'LATAM': 12, 'CN': 14, 'JP': 12, 'AU': 15,
-            'AE': 10, 'AFRICA': 18
+            'FR': 1, 'ES': 2, 'UK': 3, 'DE': 2, 'IT': 2, 'EU_OTHER': 3,
+            'US': 6, 'CA': 6, 'LATAM': 10, 'CN': 12, 'JP': 10, 'AU': 12,
+            'AE': 8, 'AFRICA': 15
         };
 
         /* ═══════════════════════════════════════
@@ -985,15 +996,15 @@
         const TEMPLATES = {
             FR: {
                 sujet: 'Confirmation d\'expédition — Commande {ref}',
-                corps: 'Bonjour,\n\nNous vous informons que votre commande {ref} a été chargée le {loading_date} depuis notre hub logistique de Toulouse (31430), France.\n\nDétails de l\'expédition :\n  • Référence : {ref}\n  • Date de chargement : {loading_date}\n  • Origine : Hub logistique, 31430 Toulouse, France\n  • Destination : {address}\n  • Distance : {distance}\n  • Durée de transit estimée : {duration}\n  • Date de livraison prévue (ETA) : {eta}\n\nNotre transporteur prendra le relais pour la livraison finale. Vous recevrez une mise à jour à chaque étape clé du transport.\n\nPour toute question, n\'hésitez pas à nous contacter.\n\nCordialement,\nLe Service Expédition\nGlobalLog Pro — Toulouse (31430)'
+                corps: 'Bonjour,\n\nNous vous informons que votre commande {ref} a été chargée le {loading_date} depuis notre hub logistique de Pouy-de-Touges (31430), France.\n\nDétails de l\'expédition :\n  • Référence : {ref}\n  • Date de chargement : {loading_date}\n  • Origine : Hub logistique, 31430 Pouy-de-Touges, France\n  • Destination : {address}\n  • Distance : {distance}\n  • Durée de transit estimée : {duration}\n  • Date de livraison prévue (ETA) : {eta}\n\nNotre transporteur prendra le relais pour la livraison finale. Vous recevrez une mise à jour à chaque étape clé du transport.\n\nPour toute question, n\'hésitez pas à nous contacter.\n\nCordialement,\nLe Service Expédition\nGlobalLog Pro — Pouy-de-Touges (31430)'
             },
             EN: {
                 sujet: 'Shipment Confirmation — Order {ref}',
-                corps: 'Hello,\n\nWe are pleased to inform you that your order {ref} was loaded on {loading_date} from our logistics hub in Toulouse (31430), France.\n\nShipment details:\n  • Reference: {ref}\n  • Loading date: {loading_date}\n  • Origin: Logistics Hub, 31430 Toulouse, France\n  • Destination: {address}\n  • Distance: {distance}\n  • Estimated transit time: {duration}\n  • Expected delivery date (ETA): {eta}\n\nOur carrier will handle the final delivery. You will receive updates at each key stage of the transport.\n\nShould you have any questions, please do not hesitate to contact us.\n\nBest regards,\nThe Shipping Team\nGlobalLog Pro — Toulouse (31430)'
+                corps: 'Hello,\n\nWe are pleased to inform you that your order {ref} was loaded on {loading_date} from our logistics hub in Pouy-de-Touges (31430), France.\n\nShipment details:\n  • Reference: {ref}\n  • Loading date: {loading_date}\n  • Origin: Logistics Hub, 31430 Pouy-de-Touges, France\n  • Destination: {address}\n  • Distance: {distance}\n  • Estimated transit time: {duration}\n  • Expected delivery date (ETA): {eta}\n\nOur carrier will handle the final delivery. You will receive updates at each key stage of the transport.\n\nShould you have any questions, please do not hesitate to contact us.\n\nBest regards,\nThe Shipping Team\nGlobalLog Pro — Pouy-de-Touges (31430)'
             },
             ES: {
                 sujet: 'Confirmación de envío — Pedido {ref}',
-                corps: 'Hola,\n\nLe informamos que su pedido {ref} fue cargado el {loading_date} desde nuestro centro logístico de Toulouse (31430), Francia.\n\nDetalles del envío:\n  • Referencia: {ref}\n  • Fecha de carga: {loading_date}\n  • Origen: Centro logístico, 31430 Toulouse, Francia\n  • Destino: {address}\n  • Distancia: {distance}\n  • Tiempo de tránsito estimado: {duration}\n  • Fecha de entrega prevista (ETA): {eta}\n\nNuestro transportista se encargará de la entrega final. Recibirá actualizaciones en cada etapa clave del transporte.\n\nPara cualquier consulta, no dude en contactarnos.\n\nAtentamente,\nEl Equipo de Envíos\nGlobalLog Pro — Toulouse (31430)'
+                corps: 'Hola,\n\nLe informamos que su pedido {ref} fue cargado el {loading_date} desde nuestro centro logístico de Pouy-de-Touges (31430), Francia.\n\nDetalles del envío:\n  • Referencia: {ref}\n  • Fecha de carga: {loading_date}\n  • Origen: Centro logístico, 31430 Pouy-de-Touges, Francia\n  • Destino: {address}\n  • Distancia: {distance}\n  • Tiempo de tránsito estimado: {duration}\n  • Fecha de entrega prevista (ETA): {eta}\n\nNuestro transportista se encargará de la entrega final. Recibirá actualizaciones en cada etapa clave del transporte.\n\nPara cualquier consulta, no dude en contactarnos.\n\nAtentamente,\nEl Equipo de Envíos\nGlobalLog Pro — Pouy-de-Touges (31430)'
             }
         };
 
@@ -1247,10 +1258,17 @@
         /* ═══════════════════════════════════════
            CALCULATE ETA DATE (business days only)
            ═══════════════════════════════════════ */
-        function computeETADate(totalDays, loadingDate) {
+        // daysToAdd = 0 → livraison le jour même du chargement
+        // daysToAdd > 0 → ajoute ce nombre de jours ouvrés APRÈS le jour de chargement
+        function computeETADate(daysToAdd, loadingDate) {
+            // Si 0 jour à ajouter → même jour
+            if (!daysToAdd || daysToAdd <= 0) {
+                return formatDateFR(loadingDate);
+            }
+            // Sinon on part du jour de chargement et on avance
             var date = loadingDate ? new Date(loadingDate + 'T00:00:00') : new Date();
             date.setHours(0, 0, 0, 0);
-            var remaining = Math.max(1, Math.ceil(totalDays));
+            var remaining = Math.ceil(daysToAdd);
             while (remaining > 0) {
                 date.setDate(date.getDate() + 1);
                 var day = date.getDay();
@@ -1392,31 +1410,41 @@
                 // Step 2: Route via OSRM
                 loadingText.textContent = 'Calcul de l\'itinéraire via OSRM...';
                 return getOSRMRoute(destLat, destLon).then(function (routeResult) {
-                    var distanceStr, durationStr, totalBusinessDays, etaStr, note;
+                    var distanceStr, durationStr, etaStr, note;
 
                     if (routeResult) {
-                        // OSRM success — compute realistic ETA
+                        // OSRM success — calcul intelligent : même jour si possible
                         var drivingHours = routeResult.durationMin / 60;
-                        var drivingDays = Math.ceil(drivingHours / 8);
-                        var buffer = ZONE_BUFFER[detectedZone] || 2;
-                        totalBusinessDays = drivingDays + buffer;
+                        var bufferHours = ZONE_BUFFER_HOURS[detectedZone] || 4;
+                        var totalHours = drivingHours + bufferHours;
+                        // Une journée de travail = 8h. Le chargement compte comme le jour 0.
+                        var daysToAdd = 0;
+                        if (totalHours <= 8) {
+                            daysToAdd = 0; // tout tient dans la journée de chargement
+                        } else {
+                            daysToAdd = Math.ceil((totalHours - 8) / 8);
+                        }
 
                         distanceStr = formatDistance(routeResult.distanceKm);
                         durationStr = formatDuration(routeResult.durationMin);
-                        etaStr = computeETADate(totalBusinessDays, loadingDate);
-                        note = 'Basé sur la date de chargement du ' + formatDateFR(loadingDate) + ' + temps de route OSRM + ' + buffer + ' jour(s) de manutention';
+                        etaStr = computeETADate(daysToAdd, loadingDate);
+
+                        if (daysToAdd === 0) {
+                            note = 'Livraison le jour même du chargement (' + formatDateFR(loadingDate) + ') — route de ' + formatDuration(routeResult.durationMin) + ' + ' + bufferHours + 'h de manutention';
+                        } else {
+                            note = 'Chargement le ' + formatDateFR(loadingDate) + ' + ' + formatDuration(routeResult.durationMin) + ' de route + ' + bufferHours + 'h de manutention = ' + daysToAdd + ' jour(s) ouvré(s) supplémentaire(s)';
+                        }
 
                         // Draw route on map
                         drawRoute(routeResult.geometry, destLat, destLon);
                     } else {
-                        // OSRM failed (overseas, no road) — fallback by zone
+                        // OSRM failed (overseas, no road) — fallback par zone
                         var fallbackDays = ZONE_FALLBACK_DAYS[detectedZone] || 7;
-                        totalBusinessDays = fallbackDays;
 
                         distanceStr = 'N/A (transport aérien/maritime)';
                         durationStr = fallbackDays + ' jours ouvrés (estimé)';
                         etaStr = computeETADate(fallbackDays, loadingDate);
-                        note = 'Basé sur la date de chargement du ' + formatDateFR(loadingDate) + ' — estimation par zone (transport aérien/maritime)';
+                        note = 'Chargement le ' + formatDateFR(loadingDate) + ' — estimation par zone (transport aérien/maritime) : ' + fallbackDays + ' jours ouvrés';
 
                         // Show destination marker only
                         if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
